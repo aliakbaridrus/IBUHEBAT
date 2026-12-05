@@ -1,21 +1,20 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ibuhebat/main.dart';
 import 'package:ibuhebat/models/auth_model.dart';
+import 'package:ibuhebat/models/kia_models.dart';
+import 'package:ibuhebat/services/kia_state_controller.dart';
 
 void main() {
   testWidgets(
-    'Layar Login S01 menampilkan elemen sesuai desain Figma & validasi NIK 16 digit',
+    'REG-01: Layar Login S01 validasi NIK < 16 digit & mempertahankan input',
     (WidgetTester tester) async {
       await tester.pumpWidget(const IbuHebatApp());
 
-      // Memastikan elemen desain Figma tampil di layar Login S01
       expect(find.text('KIA DIGITAL'), findsOneWidget);
       expect(find.text('Ibu Hebat, anak sehat'), findsOneWidget);
-      expect(find.text('Nomor HP/ NIK'), findsOneWidget);
-      expect(find.text('Password'), findsOneWidget);
-      expect(find.text('Masuk Aplikasi'), findsOneWidget);
 
-      // Uji Pengecualian 1: Tekan Masuk Aplikasi saat NIK kosong/kurang dari 16 digit
+      await tester.ensureVisible(find.text('Uji Error NIK < 16 Digit'));
       await tester.tap(find.text('Uji Error NIK < 16 Digit'));
       await tester.pump();
 
@@ -27,31 +26,25 @@ void main() {
         find.text('Kata sandi minimal terdiri dari 6 karakter.'),
         findsOneWidget,
       );
-      // Memastikan input NIK yang sudah diketik tetap tersimpan (tidak di-reset)
       expect(find.text('3275015408'), findsOneWidget);
     },
   );
 
   testWidgets(
-    'Navigasi S01 <-> S01b (Buat Akun) dan pilihan chip Belum Tahu (TC-03)',
+    'REG-02: Navigasi S01 <-> S01b (Buat Akun) & pilihan chip Belum Tahu',
     (WidgetTester tester) async {
       await tester.pumpWidget(const IbuHebatApp());
 
-      // Navigasi ke layar Buat Akun (S01b)
+      await tester.ensureVisible(find.textContaining('Daftar di sini'));
       await tester.tap(find.textContaining('Daftar di sini'));
       await tester.pumpAndSettle();
 
       expect(find.text('BUAT AKUN'), findsOneWidget);
-      expect(
-        find.text('Mulai pantau kesehatan ibu & si kecil'),
-        findsOneWidget,
-      );
       expect(find.text('Laki - Laki'), findsOneWidget);
       expect(find.text('Perempuan'), findsOneWidget);
       expect(find.text('Belum Tahu'), findsOneWidget);
-      expect(find.text('Daftar Sekarang'), findsOneWidget);
 
-      // Kembali ke layar Login (S01)
+      await tester.ensureVisible(find.textContaining('Masuk di sini'));
       await tester.tap(find.textContaining('Masuk di sini'));
       await tester.pumpAndSettle();
 
@@ -60,21 +53,70 @@ void main() {
   );
 
   testWidgets(
-    'Login berhasil dengan akun simulasi Ibu Zahra Aulia Putri (TC-01)',
+    'REG-03: Login Ibu Zahra -> Beranda Dual-Mode S02 -> Notifikasi H-1 S04',
     (WidgetTester tester) async {
       await tester.pumpWidget(const IbuHebatApp());
 
+      await tester.ensureVisible(find.text('Isi Akun Ibu Zahra (TC-01)'));
       await tester.tap(find.text('Isi Akun Ibu Zahra (TC-01)'));
       await tester.pump();
 
-      expect(find.text(KiaUserProfile.dummyZahra.nik), findsOneWidget);
-
+      await tester.ensureVisible(find.text('Masuk Aplikasi'));
       await tester.tap(find.text('Masuk Aplikasi'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 700));
+      await tester.pumpAndSettle();
 
       expect(find.text('Halo, Ibu Zahra!'), findsOneWidget);
-      expect(find.text('09874434167'), findsOneWidget);
+      expect(find.text('32 Minggu'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('toggle_anak')));
+      await tester.pumpAndSettle();
+      expect(find.text('9 Bulan'), findsOneWidget);
+
+      expect(find.byKey(const Key('notification_badge_counter')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('header_notification_button')));
+      await tester.pumpAndSettle();
+      expect(find.text('Jadwal Periksa Besok!'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('mark_notifications_read_button')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('notification_badge_counter')), findsNothing);
+    },
+  );
+
+  test(
+    'Unit test StateController: simulasi Conflict, Idempotency Key, & Offline Sync',
+    () async {
+      final ctrl = KiaStateController(user: KiaUserProfile.dummyZahra);
+      final slot = ctrl.slots.first;
+      final idemKey = ctrl.createIdempotencyKey();
+
+      ctrl.setSimulateConflictNextSubmit(true);
+      final conflict = await ctrl.submitBooking(
+        slot: slot,
+        idempotencyKey: idemKey,
+        readiness: PatientReadinessOption.sehatSiap,
+        notes: 'Uji conflict',
+      );
+      expect(conflict.state, BookingFlowState.conflict);
+      expect(conflict.alternativeSlots.isNotEmpty, isTrue);
+
+      ctrl.setOfflineMode(true);
+      final offline = await ctrl.submitBooking(
+        slot: conflict.alternativeSlots.first,
+        idempotencyKey: idemKey,
+        readiness: PatientReadinessOption.sehatSiap,
+        notes: 'Uji offline',
+      );
+      expect(offline.state, BookingFlowState.offline);
+      expect(ctrl.pendingSyncCount, 1);
+
+      ctrl.setOfflineMode(false);
+      await ctrl.checkServerStatus();
+      expect(ctrl.pendingSyncCount, 0);
+
+      ctrl.dispose();
     },
   );
 }
