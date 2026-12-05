@@ -163,7 +163,11 @@ class KiaTopHeader extends StatelessWidget {
                 child: const CircleAvatar(
                   radius: 21,
                   backgroundColor: KiaTheme.inputFillPink,
-                  child: Text('🤱', style: TextStyle(fontSize: 20)),
+                  child: Icon(
+                    Icons.face_3_rounded,
+                    size: 24,
+                    color: KiaTheme.actionHighContrastTeal,
+                  ),
                 ),
               ),
             ],

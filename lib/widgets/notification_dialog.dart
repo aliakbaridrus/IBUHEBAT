@@ -93,7 +93,11 @@ class NotificationDialog extends StatelessWidget {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         alignment: Alignment.center,
-                        child: const Text('🩺', style: TextStyle(fontSize: 24)),
+                        child: const Icon(
+                          Icons.medical_services_rounded,
+                          size: 24,
+                          color: KiaTheme.actionHighContrastTeal,
+                        ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(

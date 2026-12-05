@@ -68,7 +68,11 @@ class ProfileBasicScreen extends StatelessWidget {
           const CircleAvatar(
             radius: 44,
             backgroundColor: KiaTheme.inputFillPink,
-            child: Text('🤱', style: TextStyle(fontSize: 44)),
+            child: Icon(
+              Icons.face_3_rounded,
+              size: 48,
+              color: KiaTheme.actionHighContrastTeal,
+            ),
           ),
           const SizedBox(height: 12),
           Text(

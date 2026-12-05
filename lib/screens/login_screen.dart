@@ -167,11 +167,23 @@ class _LoginScreenState extends State<LoginScreen> {
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   const SizedBox(height: 16),
-                  // Ilustrasi Ibu & Bayi sesuai node TEXT [🤱] 128x128 pada Figma
-                  const Text(
-                    '🤱',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 96, height: 1.15),
+                  // Ilustrasi Ibu & Bayi berbasis vektor Material Icon (konsisten lintas perangkat)
+                  Container(
+                    width: 112,
+                    height: 112,
+                    decoration: BoxDecoration(
+                      color: KiaTheme.inputFillPink,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: KiaTheme.dustyRosePregnancy,
+                        width: 2.5,
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.pregnant_woman_rounded,
+                      size: 66,
+                      color: KiaTheme.actionHighContrastTeal,
+                    ),
                   ),
                   const SizedBox(height: 18),
                   // Judul Aplikasi: KIA DIGITAL (Poppins ExtraBold 24)
