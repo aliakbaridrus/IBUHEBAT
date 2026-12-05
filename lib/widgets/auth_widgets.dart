@@ -59,7 +59,7 @@ class KiaTextField extends StatelessWidget {
                   ),
                 ),
               ),
-              if (suffixBadge != null) suffixBadge!,
+              ?suffixBadge,
             ],
           ),
         ),

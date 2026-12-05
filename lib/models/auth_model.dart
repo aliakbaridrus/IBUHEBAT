@@ -1,5 +1,5 @@
-/// Model data autentikasi, profil pasien KIA Digital, dan State Matrix (M5 & M6).
-/// Hanya menggunakan pustaka bawaan Dart.
+// Model data autentikasi, profil pasien KIA Digital, dan State Matrix (M5 & M6).
+// Hanya menggunakan pustaka bawaan Dart.
 
 enum AuthUiState {
   idle,

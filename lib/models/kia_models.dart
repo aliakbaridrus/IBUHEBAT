@@ -1,10 +1,10 @@
-/// Model domain lengkap KIA Digital IBUHEBAT (M5, M6, & Arsitektur To-Be M7):
-/// - Multi-Child Profile (Peer Review #1)
-/// - Layanan, Slot Kuota & Booking dengan Idempotency Key & Offline QR (M6 & M7)
-/// - State Matrix Proses Booking (Idle, Loading, Success, Error, Offline, Conflict)
-/// - Pengingat Proaktif H-1 (Exact Alarm + FCM Fallback)
-/// - Pustaka Artikel Edukasi Terverifikasi Offline
-/// - Role-Based Access Control (RBAC 3 Aktor: Pasien, Admin Loket, Tenaga Kesehatan)
+// Model domain lengkap KIA Digital IBUHEBAT (M5, M6, & Arsitektur To-Be M7):
+// - Multi-Child Profile (Peer Review #1)
+// - Layanan, Slot Kuota & Booking dengan Idempotency Key & Offline QR (M6 & M7)
+// - State Matrix Proses Booking (Idle, Loading, Success, Error, Offline, Conflict)
+// - Pengingat Proaktif H-1 (Exact Alarm + FCM Fallback)
+// - Pustaka Artikel Edukasi Terverifikasi Offline
+// - Role-Based Access Control (RBAC 3 Aktor: Pasien, Admin Loket, Tenaga Kesehatan)
 
 enum KiaServiceCategory {
   kehamilan('Cek Kandungan Rutin'),
