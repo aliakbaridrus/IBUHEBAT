@@ -35,8 +35,12 @@ void main() {
     (WidgetTester tester) async {
       await tester.pumpWidget(const IbuHebatApp());
 
-      await tester.ensureVisible(find.textContaining('Daftar di sini'));
-      await tester.tap(find.textContaining('Daftar di sini'));
+      final daftarFinder = find.textContaining(
+        'Daftar di sini',
+        findRichText: true,
+      );
+      await tester.ensureVisible(daftarFinder);
+      await tester.tap(daftarFinder);
       await tester.pumpAndSettle();
 
       expect(find.text('BUAT AKUN'), findsOneWidget);
@@ -44,8 +48,12 @@ void main() {
       expect(find.text('Perempuan'), findsOneWidget);
       expect(find.text('Belum Tahu'), findsOneWidget);
 
-      await tester.ensureVisible(find.textContaining('Masuk di sini'));
-      await tester.tap(find.textContaining('Masuk di sini'));
+      final masukFinder = find.textContaining(
+        'Masuk di sini',
+        findRichText: true,
+      );
+      await tester.ensureVisible(masukFinder);
+      await tester.tap(masukFinder);
       await tester.pumpAndSettle();
 
       expect(find.text('KIA DIGITAL'), findsOneWidget);
