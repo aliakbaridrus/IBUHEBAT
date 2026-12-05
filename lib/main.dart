@@ -1,121 +1,304 @@
 import 'package:flutter/material.dart';
+import 'models/auth_model.dart';
+import 'screens/login_screen.dart';
+import 'screens/register_screen.dart';
+import 'theme/kia_theme.dart';
+import 'widgets/auth_widgets.dart';
 
 void main() {
-  runApp(const MyApp());
+  runApp(const IbuHebatApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class IbuHebatApp extends StatelessWidget {
+  const IbuHebatApp({super.key});
 
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Flutter Demo',
-      theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
-      ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+      title: 'IBUHEBAT — KIA Digital',
+      debugShowCheckedModeBanner: false,
+      theme: KiaTheme.lightTheme,
+      home: const AuthFlowShell(),
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
+/// Pengelola sesi Autentikasi S01 (Login) <-> S01b (Buat Akun) -> Sesi Aktif Pasien
+/// Menggunakan pure Dart state management tanpa package eksternal.
+class AuthFlowShell extends StatefulWidget {
+  const AuthFlowShell({super.key});
 
   @override
-  State<MyHomePage> createState() => _MyHomePageState();
+  State<AuthFlowShell> createState() => _AuthFlowShellState();
 }
 
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
+class _AuthFlowShellState extends State<AuthFlowShell> {
+  final List<KiaUserProfile> _registeredUsers = [
+    KiaUserProfile.dummyZahra,
+  ];
 
-  void _incrementCounter() {
+  KiaUserProfile? _activeUser;
+  bool _showRegisterScreen = false;
+  bool _isOfflineMode = false;
+
+  // Auto-save Draft form Buat Akun (S01b) agar tidak hilang saat kembali ke S01
+  String _draftRegisterName = '';
+  String _draftRegisterNik = '';
+  BabyGenderOption? _draftRegisterGender = BabyGenderOption.belumTahu;
+
+  void _handleLoginSuccess(KiaUserProfile user) {
     setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
+      _activeUser = user;
+      _showRegisterScreen = false;
+    });
+  }
+
+  void _handleRegisterSuccess(KiaUserProfile newUser) {
+    setState(() {
+      _registeredUsers.add(newUser);
+      _activeUser = newUser;
+      _showRegisterScreen = false;
+      _draftRegisterName = '';
+      _draftRegisterNik = '';
+      _draftRegisterGender = BabyGenderOption.belumTahu;
+    });
+  }
+
+  void _handleLogout() {
+    setState(() {
+      _activeUser = null;
+      _showRegisterScreen = false;
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
+    if (_activeUser != null) {
+      return AuthenticatedSessionPreview(
+        user: _activeUser!,
+        isOfflineMode: _isOfflineMode,
+        onLogout: _handleLogout,
+      );
+    }
+
+    if (_showRegisterScreen) {
+      return RegisterScreen(
+        registeredUsers: _registeredUsers,
+        initialDraftName: _draftRegisterName,
+        initialDraftNik: _draftRegisterNik,
+        initialDraftGender: _draftRegisterGender,
+        onDraftChanged: (name, nik, gender) {
+          _draftRegisterName = name;
+          _draftRegisterNik = nik;
+          _draftRegisterGender = gender;
+        },
+        onRegisterSuccess: _handleRegisterSuccess,
+        onNavigateToLogin: () {
+          setState(() => _showRegisterScreen = false);
+        },
+      );
+    }
+
+    return LoginScreen(
+      registeredUsers: _registeredUsers,
+      isOfflineMode: _isOfflineMode,
+      onToggleOfflineMode: (offline) {
+        setState(() => _isOfflineMode = offline);
+      },
+      onLoginSuccess: _handleLoginSuccess,
+      onNavigateToRegister: () {
+        setState(() => _showRegisterScreen = true);
+      },
+    );
+  }
+}
+
+/// Tampilan konfirmasi sesi setelah Login / Buat Akun berhasil (State: Success)
+/// Menampilkan sapaan personal "Halo, Ibu Zahra! Semoga sehat selalu hari ini.",
+/// ringkasan identitas KIA & BPJS, serta tombol Logout 1-ketukan kembali ke Login (S01).
+class AuthenticatedSessionPreview extends StatelessWidget {
+  final KiaUserProfile user;
+  final bool isOfflineMode;
+  final VoidCallback onLogout;
+
+  const AuthenticatedSessionPreview({
+    super.key,
+    required this.user,
+    required this.isOfflineMode,
+    required this.onLogout,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final firstName = user.fullName.split(' ').first;
+
     return Scaffold(
-      appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
-      ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
-        child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
-          children: [
-            const Text('You have pushed the button this many times:'),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
+      backgroundColor: KiaTheme.scaffoldBgFigma,
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 28.0,
+              vertical: 24.0,
             ),
-          ],
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: KiaTheme.figmaFieldWidth,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  if (isOfflineMode)
+                    const KiaStateBanner(state: AuthUiState.offline),
+                  const KiaStateBanner(
+                    state: AuthUiState.success,
+                    message:
+                        'Login Berhasil (State: Success) • Sesi KIA Digital Terautentikasi',
+                  ),
+                  const SizedBox(height: 8),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(18),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.06),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      children: [
+                        CircleAvatar(
+                          radius: 40,
+                          backgroundColor: KiaTheme.inputFillPink,
+                          child: const Text(
+                            '🤱',
+                            style: TextStyle(fontSize: 40),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Text(
+                          'Halo, Ibu $firstName!',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                            color: KiaTheme.textHighContrast,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        const Text(
+                          'Semoga sehat selalu hari ini.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            color: KiaTheme.textPrimaryDark,
+                          ),
+                        ),
+                        const Divider(height: 28),
+                        _InfoRow(
+                          label: 'Nama Pasien',
+                          value: user.fullName.toUpperCase(),
+                        ),
+                        _InfoRow(label: 'Peran KIA', value: user.roleLabel),
+                        _InfoRow(label: 'NIK (16 Digit)', value: user.nik),
+                        _InfoRow(
+                          label: 'Golongan Darah',
+                          value: user.bloodType,
+                        ),
+                        _InfoRow(label: 'No. BPJS', value: user.bpjsNumber),
+                        _InfoRow(
+                          label: 'Jenis Kelamin Anak',
+                          value: user.babyGender.label,
+                        ),
+                        _InfoRow(
+                          label: 'Status Kehamilan',
+                          value: '${user.pregnancyWeeks} (HPL: ${user.hplDate})',
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  // Tombol Logout 1-ketukan sesuai spesifikasi S06 & Risk Register R01/R05
+                  SizedBox(
+                    width: double.infinity,
+                    height: 52,
+                    child: OutlinedButton.icon(
+                      onPressed: onLogout,
+                      icon: const Icon(
+                        Icons.logout_rounded,
+                        color: KiaTheme.errorHighContrast,
+                      ),
+                      label: const Text(
+                        'Logout',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: KiaTheme.errorHighContrast,
+                        ),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        side: const BorderSide(
+                          color: KiaTheme.errorHighContrast,
+                          width: 1.5,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(
+                            KiaTheme.figmaCornerRadius,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
+    );
+  }
+}
+
+class _InfoRow extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _InfoRow({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5.0),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 13,
+              color: KiaTheme.textHighContrast.withValues(alpha: 0.7),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: KiaTheme.textHighContrast,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
