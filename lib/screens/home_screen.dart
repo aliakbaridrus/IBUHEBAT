@@ -1,22 +1,28 @@
 import 'package:flutter/material.dart';
+import '../models/auth_model.dart';
 import '../models/kia_models.dart';
 import '../services/kia_state_controller.dart';
 import '../theme/kia_theme.dart';
 
 /// Layar S02: Beranda Dual-Mode ('ibu hebat (hamil)' & 'ibu hebat (anak)')
-/// Sesuai desain Figma (Android Compact - 6 & 7) + Penyempurnaan M6/M7:
+/// Sesuai desain Figma (Android Compact - 6, 7, 8, & 9) + Penyempurnaan M6–M8:
 /// - Segmented Toggle Dual-Mode (#EDE8DC)
 /// - Tab Hamil: Kartu Dusty Pink (#E2B4BD) 32 Minggu, HPL 15 Sep 2026, Kondisi Janin Sehat
 /// - Tombol Darurat 'Panggil Ambulan' WCAG 2.1 AA (#B42318) dengan Slide-to-Call (anti-balita)
-/// - Tab Anak: Sub-Selector Multi-Child (Peer Review #1), Kartu Toska (#83C5BE) 9 Bulan, Fase Aktif Merangkak, CTA 'Jadwal Imunisasi'
+/// - Tab Anak: Sub-Selector Multi-Child, Kartu adaptif gender Figma (#83C5BE / #E5989B / #B8CFB3), CTA 'Jadwal Imunisasi'
+/// - Ringkasan Jadwal Terdekat & pintasan cepat menuju modul S03/S05/S06
 class HomeScreen extends StatefulWidget {
   final KiaStateController controller;
   final VoidCallback onOpenSchedule;
+  final VoidCallback? onOpenEducation;
+  final VoidCallback? onOpenProfile;
 
   const HomeScreen({
     super.key,
     required this.controller,
     required this.onOpenSchedule,
+    this.onOpenEducation,
+    this.onOpenProfile,
   });
 
   @override
@@ -54,7 +60,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         content: const Text(
           'Hubungkan segera ke layanan Ambulan Siaga P4K & IGD RS. PUP terdekat?\n\n'
-          'Catatan: Fitur panggilan darurat masih dalam mode simulasi (Progres 40%).',
+          'Lokasi faskes rujukan & golongan darah Ibu (A+) akan disiapkan untuk petugas darurat.',
           style: TextStyle(fontSize: 13.5, height: 1.4),
         ),
         actions: [
@@ -146,67 +152,167 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
 
           const SizedBox(height: 18),
-          // Status Progres Implementasi (Tahap M7 — ~40%)
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(KiaTheme.cardCornerRadius),
-              border: Border.all(
-                color: KiaTheme.dustyRosePregnancy.withValues(alpha: 0.4),
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          _buildUpcomingSummaryCard(ctrl),
+          const SizedBox(height: 14),
+          _buildQuickActionRow(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildUpcomingSummaryCard(KiaStateController ctrl) {
+    final activeAppointments = ctrl.appointments
+        .where((a) => a.status != BookingStatus.dibatalkan)
+        .toList();
+    final nextApt = activeAppointments.isNotEmpty
+        ? activeAppointments.first
+        : null;
+    final accentColor = nextApt?.category == KiaServiceCategory.imunisasiAnak
+        ? KiaTheme.scheduleAccentTeal
+        : KiaTheme.scheduleAccentPink;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: accentColor,
+        borderRadius: BorderRadius.circular(KiaTheme.cardCornerRadius),
+        boxShadow: KiaTheme.softCardShadow,
+      ),
+      child: Container(
+        margin: const EdgeInsets.only(left: 7),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(KiaTheme.cardCornerRadius),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 const Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
+                    Icon(
+                      Icons.event_available_rounded,
+                      size: 18,
+                      color: KiaTheme.actionHighContrastTeal,
+                    ),
+                    SizedBox(width: 6),
                     Text(
-                      'Progres Pengembangan Aplikasi',
+                      'Jadwal Terdekat Bunda',
                       style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w800,
                         color: KiaTheme.textHighContrast,
                       ),
                     ),
-                    Text(
-                      '40%',
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w900,
-                        color: KiaTheme.actionHighContrastTeal,
-                      ),
-                    ),
                   ],
                 ),
-                const SizedBox(height: 8),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: const LinearProgressIndicator(
-                    value: 0.40,
-                    minHeight: 8,
-                    backgroundColor: KiaTheme.toggleTrackBeige,
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                      KiaTheme.actionHighContrastTeal,
-                    ),
+                TextButton(
+                  onPressed: widget.onOpenSchedule,
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    minimumSize: const Size(48, 32),
+                    foregroundColor: KiaTheme.actionHighContrastTeal,
                   ),
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Selesai: Autentikasi (S01/S01b), Beranda Dual-Mode (S02), & Notifikasi H-1 (S04).\n'
-                  'Tahap M8–M9: Booking Faskes (S03), Edukasi Offline (S05), & Profil BPJS/RBAC (S06).',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    height: 1.4,
-                    color: KiaTheme.textMuted,
+                  child: const Text(
+                    'Lihat Semua',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
                   ),
                 ),
               ],
             ),
-          ),
-        ],
+            const Divider(height: 14),
+            if (nextApt == null)
+              const Text(
+                'Belum ada jadwal aktif. Ketuk "Lihat Semua" untuk mendaftar kunjungan klinik.',
+                style: TextStyle(fontSize: 12.5, color: KiaTheme.textMuted),
+              )
+            else ...[
+              Text(
+                nextApt.serviceTitle,
+                style: const TextStyle(
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w800,
+                  color: KiaTheme.textHighContrast,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  const Icon(
+                    Icons.calendar_today_rounded,
+                    size: 14,
+                    color: KiaTheme.textMuted,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    '${nextApt.dateLabel} • ${nextApt.timeLabel}',
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      color: KiaTheme.textHighContrast,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  const Icon(
+                    Icons.location_on_rounded,
+                    size: 14,
+                    color: KiaTheme.errorHighContrast,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      '${nextApt.facilityName} • Kode ${nextApt.bookingCode}',
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: KiaTheme.textMuted,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
       ),
+    );
+  }
+
+  Widget _buildQuickActionRow() {
+    return Row(
+      children: [
+        Expanded(
+          child: _QuickShortcutTile(
+            icon: Icons.calendar_month_rounded,
+            label: 'Booking Klinik',
+            bgColor: KiaTheme.inputFillPink,
+            onTap: widget.onOpenSchedule,
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: _QuickShortcutTile(
+            icon: Icons.menu_book_rounded,
+            label: 'Edukasi & P4K',
+            bgColor: KiaTheme.cardCreamSurface,
+            onTap: widget.onOpenEducation ?? widget.onOpenSchedule,
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: _QuickShortcutTile(
+            icon: Icons.badge_rounded,
+            label: 'Kartu BPJS',
+            bgColor: KiaTheme.toggleTrackBeige,
+            onTap: widget.onOpenProfile ?? widget.onOpenSchedule,
+          ),
+        ),
+      ],
     );
   }
 
@@ -366,6 +472,9 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildChildView(KiaStateController ctrl, ChildProfile selectedChild) {
+    final activeGender = ctrl.activeChildThemeGender;
+    final heroColor = KiaTheme.childCardColorFor(activeGender);
+
     return Column(
       key: const ValueKey('child_tab_view'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -412,12 +521,20 @@ class _HomeScreenState extends State<HomeScreen> {
             );
           }),
         ),
-        const SizedBox(height: 14),
-        Container(
+        const SizedBox(height: 12),
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
           padding: const EdgeInsets.all(22),
           decoration: BoxDecoration(
-            color: KiaTheme.chipBoyTeal,
+            color: heroColor,
             borderRadius: BorderRadius.circular(KiaTheme.heroCardRadius),
+            boxShadow: [
+              BoxShadow(
+                color: heroColor.withValues(alpha: 0.35),
+                blurRadius: 12,
+                offset: const Offset(0, 5),
+              ),
+            ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -449,27 +566,95 @@ class _HomeScreenState extends State<HomeScreen> {
                   color: Colors.white,
                 ),
               ),
+              const SizedBox(height: 4),
+              Text(
+                'Target Berikutnya: ${selectedChild.nextVaccine}',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white.withValues(alpha: 0.92),
+                ),
+              ),
               const SizedBox(height: 16),
-              ElevatedButton.icon(
-                key: const Key('cta_jadwal_imunisasi'),
-                onPressed: widget.onOpenSchedule,
-                icon: const Icon(Icons.calendar_month_rounded, size: 18),
-                label: const Text(
-                  'Jadwal Imunisasi',
-                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: KiaTheme.actionHighContrastTeal,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  minimumSize: const Size(48, 44),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(25),
+              Row(
+                children: [
+                  ElevatedButton.icon(
+                    key: const Key('cta_jadwal_imunisasi'),
+                    onPressed: widget.onOpenSchedule,
+                    icon: const Icon(Icons.calendar_month_rounded, size: 18),
+                    label: const Text(
+                      'Jadwal Imunisasi',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: KiaTheme.pillSurfaceNeutral,
+                      foregroundColor: KiaTheme.textHighContrast,
+                      elevation: 0,
+                      minimumSize: const Size(48, 44),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(25),
+                      ),
+                    ),
                   ),
-                ),
+                ],
               ),
             ],
           ),
+        ),
+        const SizedBox(height: 10),
+        // Pratinjau tema kartu anak sesuai 3 frame Figma (Android Compact 7, 8, 9)
+        Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            const Text(
+              'Tema Kartu:',
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: KiaTheme.textMuted,
+              ),
+            ),
+            const SizedBox(width: 8),
+            ...BabyGenderOption.values.map((opt) {
+              final swatch = KiaTheme.childCardColorFor(opt);
+              final selected = activeGender == opt;
+              return Padding(
+                padding: const EdgeInsets.only(left: 6),
+                child: InkWell(
+                  key: Key('child_theme_${opt.name}'),
+                  onTap: () => ctrl.setChildThemeGender(opt),
+                  borderRadius: BorderRadius.circular(14),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: swatch,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: selected
+                            ? KiaTheme.textHighContrast
+                            : Colors.transparent,
+                        width: 1.8,
+                      ),
+                    ),
+                    child: Text(
+                      opt.label,
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ],
         ),
       ],
     );
@@ -510,6 +695,61 @@ class _SegmentButton extends StatelessWidget {
             fontWeight: isActive ? FontWeight.w800 : FontWeight.w600,
             color: isActive ? Colors.white : KiaTheme.textHighContrast,
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickShortcutTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color bgColor;
+  final VoidCallback onTap;
+
+  const _QuickShortcutTile({
+    required this.icon,
+    required this.label,
+    required this.bgColor,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: KiaTheme.softCardShadow,
+        ),
+        child: Column(
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: bgColor,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, size: 20, color: KiaTheme.actionHighContrastTeal),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: KiaTheme.textHighContrast,
+              ),
+            ),
+          ],
         ),
       ),
     );
