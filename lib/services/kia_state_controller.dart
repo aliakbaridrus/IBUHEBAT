@@ -49,6 +49,11 @@ class KiaStateController extends ChangeNotifier {
   late List<EducationArticle> _articles;
 
   final Set<String> _processedIdempotencyKeys = {};
+  final Set<String> _bookmarkedArticleIds = {'edu-1'};
+  final Set<String> _checkedBirthBagItems = {
+    'KTP / NIK & Kartu BPJS (atau Mode Pin View)',
+    'Buku KIA Digital / Kode Booking Aktif',
+  };
 
   bool _isOfflineMode;
   bool _isAppLockEnabled = true;
@@ -59,6 +64,7 @@ class KiaStateController extends ChangeNotifier {
   String _lastSyncedAt = '08.45 WIB';
   RbacViewerRole _rbacRole = RbacViewerRole.pasien;
   BookingFormDraft _bookingDraft = const BookingFormDraft();
+  BabyGenderOption? _childThemeOverride;
 
   // Soft-Hold Kuota 3 Menit (180 detik) sesuai ADR-02 M7
   Timer? _softHoldTimer;
@@ -81,6 +87,18 @@ class KiaStateController extends ChangeNotifier {
   String get lastSyncedAt => _lastSyncedAt;
   RbacViewerRole get rbacRole => _rbacRole;
   BookingFormDraft get bookingDraft => _bookingDraft;
+  BabyGenderOption get activeChildThemeGender =>
+      _childThemeOverride ?? selectedChild.gender;
+  Set<String> get bookmarkedArticleIds => Set.unmodifiable(_bookmarkedArticleIds);
+  Set<String> get checkedBirthBagItems => Set.unmodifiable(_checkedBirthBagItems);
+
+  bool isArticleBookmarked(String articleId) =>
+      _bookmarkedArticleIds.contains(articleId);
+
+  bool isBirthBagItemChecked(String item) =>
+      _checkedBirthBagItems.contains(item);
+
+  int get birthBagCheckedCount => _checkedBirthBagItems.length;
 
   int get softHoldRemainingSeconds => _softHoldRemainingSeconds;
   String? get softHeldSlotId => _softHeldSlotId;
@@ -121,6 +139,30 @@ class KiaStateController extends ChangeNotifier {
   void selectChild(int index) {
     if (index < 0 || index >= _children.length) return;
     _selectedChildIndex = index;
+    _childThemeOverride = null;
+    notifyListeners();
+  }
+
+  void setChildThemeGender(BabyGenderOption gender) {
+    _childThemeOverride = gender;
+    notifyListeners();
+  }
+
+  void toggleArticleBookmark(String articleId) {
+    if (_bookmarkedArticleIds.contains(articleId)) {
+      _bookmarkedArticleIds.remove(articleId);
+    } else {
+      _bookmarkedArticleIds.add(articleId);
+    }
+    notifyListeners();
+  }
+
+  void toggleBirthBagItem(String item) {
+    if (_checkedBirthBagItems.contains(item)) {
+      _checkedBirthBagItems.remove(item);
+    } else {
+      _checkedBirthBagItems.add(item);
+    }
     notifyListeners();
   }
 
