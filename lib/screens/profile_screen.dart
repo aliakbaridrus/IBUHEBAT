@@ -237,23 +237,26 @@ class ProfileScreen extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 6),
-                SwitchListTile.adaptive(
-                  key: const Key('app_lock_switch'),
-                  contentPadding: EdgeInsets.zero,
-                  value: controller.isAppLockEnabled,
-                  onChanged: controller.toggleAppLock,
-                  activeTrackColor: KiaTheme.actionHighContrastTeal,
-                  title: const Text(
-                    'Biometric / PIN App Lock',
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w700,
-                      color: KiaTheme.textHighContrast,
+                Material(
+                  type: MaterialType.transparency,
+                  child: SwitchListTile.adaptive(
+                    key: const Key('app_lock_switch'),
+                    contentPadding: EdgeInsets.zero,
+                    value: controller.isAppLockEnabled,
+                    onChanged: controller.toggleAppLock,
+                    activeTrackColor: KiaTheme.actionHighContrastTeal,
+                    title: const Text(
+                      'Biometric / PIN App Lock',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: KiaTheme.textHighContrast,
+                      ),
                     ),
-                  ),
-                  subtitle: const Text(
-                    'Enkripsi lokal AES-256 aktif untuk data NIK & BPJS.',
-                    style: TextStyle(fontSize: 11.5, color: KiaTheme.textMuted),
+                    subtitle: const Text(
+                      'Enkripsi lokal AES-256 aktif untuk data NIK & BPJS.',
+                      style: TextStyle(fontSize: 11.5, color: KiaTheme.textMuted),
+                    ),
                   ),
                 ),
                 const Divider(height: 16),
