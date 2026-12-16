@@ -217,24 +217,27 @@ class EducationDetailSheet extends StatelessWidget {
                           final checked = controller.isBirthBagItemChecked(
                             item,
                           );
-                          return CheckboxListTile(
-                            key: Key('bag_check_${item.hashCode}'),
-                            contentPadding: EdgeInsets.zero,
-                            dense: true,
-                            controlAffinity: ListTileControlAffinity.leading,
-                            activeColor: KiaTheme.actionHighContrastTeal,
-                            value: checked,
-                            onChanged: (_) =>
-                                controller.toggleBirthBagItem(item),
-                            title: Text(
-                              item,
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: KiaTheme.textHighContrast,
-                                decoration: checked
-                                    ? TextDecoration.lineThrough
-                                    : TextDecoration.none,
+                          return Material(
+                            type: MaterialType.transparency,
+                            child: CheckboxListTile(
+                              key: Key('bag_check_${item.hashCode}'),
+                              contentPadding: EdgeInsets.zero,
+                              dense: true,
+                              controlAffinity: ListTileControlAffinity.leading,
+                              activeColor: KiaTheme.actionHighContrastTeal,
+                              value: checked,
+                              onChanged: (_) =>
+                                  controller.toggleBirthBagItem(item),
+                              title: Text(
+                                item,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: KiaTheme.textHighContrast,
+                                  decoration: checked
+                                      ? TextDecoration.lineThrough
+                                      : TextDecoration.none,
+                                ),
                               ),
                             ),
                           );
