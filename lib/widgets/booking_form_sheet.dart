@@ -361,23 +361,26 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                SwitchListTile.adaptive(
-                  key: const Key('simulate_conflict_switch'),
-                  contentPadding: EdgeInsets.zero,
-                  value: ctrl.simulateConflictNextSubmit,
-                  onChanged: ctrl.setSimulateConflictNextSubmit,
-                  activeTrackColor: KiaTheme.offlineAmberBorder,
-                  title: const Text(
-                    'Simulasikan Conflict (Slot Penuh)',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: KiaTheme.textHighContrast,
+                Material(
+                  type: MaterialType.transparency,
+                  child: SwitchListTile.adaptive(
+                    key: const Key('simulate_conflict_switch'),
+                    contentPadding: EdgeInsets.zero,
+                    value: ctrl.simulateConflictNextSubmit,
+                    onChanged: ctrl.setSimulateConflictNextSubmit,
+                    activeTrackColor: KiaTheme.offlineAmberBorder,
+                    title: const Text(
+                      'Simulasikan Conflict (Slot Penuh)',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: KiaTheme.textHighContrast,
+                      ),
                     ),
-                  ),
-                  subtitle: const Text(
-                    'Uji rekomendasi jadwal pengganti 1-ketukan tanpa kehilangan data.',
-                    style: TextStyle(fontSize: 11, color: KiaTheme.textMuted),
+                    subtitle: const Text(
+                      'Uji rekomendasi jadwal pengganti 1-ketukan tanpa kehilangan data.',
+                      style: TextStyle(fontSize: 11, color: KiaTheme.textMuted),
+                    ),
                   ),
                 ),
                 if (_lastOutcome?.state == BookingFlowState.conflict) ...[
