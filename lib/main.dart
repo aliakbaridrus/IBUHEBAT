@@ -23,7 +23,7 @@ class IbuHebatApp extends StatelessWidget {
   }
 }
 
-/// Pengelola sesi Autentikasi S01 (Login) <-> S01b (Buat Akun) -> MainShellScreen (Progres ~40%).
+/// Pengelola sesi Autentikasi S01 (Login) <-> S01b (Buat Akun) -> MainShellScreen (S02–S06).
 class AuthFlowShell extends StatefulWidget {
   const AuthFlowShell({super.key});
 
