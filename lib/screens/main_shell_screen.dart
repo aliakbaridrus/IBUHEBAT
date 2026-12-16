@@ -4,11 +4,17 @@ import '../services/kia_state_controller.dart';
 import '../theme/kia_theme.dart';
 import '../widgets/kia_header_and_nav.dart';
 import '../widgets/notification_dialog.dart';
+import 'education_screen.dart';
 import 'home_screen.dart';
-import 'wip_placeholder_screens.dart';
+import 'profile_screen.dart';
+import 'schedule_screen.dart';
 
-/// Shell Navigasi Utama tahap 40% (S02 Beranda Dual-Mode + S04 Notifikasi H-1 aktif;
-/// Tab S03 Jadwal, S05 Edukasi, & S06 Profil Lanjutan berupa placeholder untuk Milestone M8–M9).
+/// Shell Navigasi Utama IBUHEBAT menghubungkan seluruh layar Figma (S02–S06):
+/// - Tab 0: Beranda Dual-Mode (S02)
+/// - Tab 1: Jadwal Mendatang & Booking Klinik (S03)
+/// - Tab 2: Edukasi dan Tips Terverifikasi Offline (S05)
+/// - Tab 3: Profil, Kartu BPJS Pin View & RBAC (S06)
+/// - Pop-up Header: Notifikasi Pengingat H-1 (S04)
 class MainShellScreen extends StatefulWidget {
   final KiaUserProfile user;
   final bool initialOfflineMode;
@@ -63,11 +69,13 @@ class _MainShellScreenState extends State<MainShellScreen> {
           HomeScreen(
             controller: _controller,
             onOpenSchedule: () => setState(() => _currentTabIndex = 1),
+            onOpenEducation: () => setState(() => _currentTabIndex = 2),
+            onOpenProfile: () => setState(() => _currentTabIndex = 3),
           ),
-          const SchedulePlaceholderScreen(),
-          const EducationPlaceholderScreen(),
-          ProfileBasicScreen(
-            user: widget.user,
+          ScheduleScreen(controller: _controller),
+          EducationScreen(controller: _controller),
+          ProfileScreen(
+            controller: _controller,
             onLogout: widget.onLogout,
           ),
         ];
