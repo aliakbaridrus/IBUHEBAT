@@ -156,17 +156,28 @@ class KiaTopHeader extends StatelessWidget {
                   ),
                 ),
               ),
-              // Avatar profil (Ellipse 1 pada Figma)
+              // Avatar profil (Ellipse 1 pada Figma dengan cincin pastel)
               InkWell(
+                key: const Key('header_profile_avatar'),
                 onTap: onProfileTap,
-                borderRadius: BorderRadius.circular(24),
-                child: const CircleAvatar(
-                  radius: 21,
-                  backgroundColor: KiaTheme.inputFillPink,
-                  child: Icon(
-                    Icons.face_3_rounded,
-                    size: 24,
-                    color: KiaTheme.actionHighContrastTeal,
+                borderRadius: BorderRadius.circular(26),
+                child: Container(
+                  padding: const EdgeInsets.all(2.5),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: KiaTheme.pregnancyCardPink,
+                      width: 2,
+                    ),
+                  ),
+                  child: const CircleAvatar(
+                    radius: 20,
+                    backgroundColor: KiaTheme.inputFillPink,
+                    child: Icon(
+                      Icons.face_3_rounded,
+                      size: 24,
+                      color: KiaTheme.actionHighContrastTeal,
+                    ),
                   ),
                 ),
               ),
@@ -239,10 +250,12 @@ class KiaBottomNavBar extends StatelessWidget {
         selectedIndex: currentIndex,
         onDestinationSelected: onTap,
         backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
         indicatorColor: KiaTheme.inputFillPink,
-        height: 68,
+        height: 70,
         destinations: const [
           NavigationDestination(
+            key: Key('nav_tab_beranda'),
             icon: Icon(Icons.home_outlined),
             selectedIcon: Icon(
               Icons.home_rounded,
@@ -251,6 +264,7 @@ class KiaBottomNavBar extends StatelessWidget {
             label: 'Beranda',
           ),
           NavigationDestination(
+            key: Key('nav_tab_jadwal'),
             icon: Icon(Icons.calendar_month_outlined),
             selectedIcon: Icon(
               Icons.calendar_month_rounded,
@@ -259,6 +273,7 @@ class KiaBottomNavBar extends StatelessWidget {
             label: 'Jadwal',
           ),
           NavigationDestination(
+            key: Key('nav_tab_edukasi'),
             icon: Icon(Icons.menu_book_outlined),
             selectedIcon: Icon(
               Icons.menu_book_rounded,
@@ -267,6 +282,7 @@ class KiaBottomNavBar extends StatelessWidget {
             label: 'Edukasi',
           ),
           NavigationDestination(
+            key: Key('nav_tab_profil'),
             icon: Icon(Icons.person_outline_rounded),
             selectedIcon: Icon(
               Icons.person_rounded,
