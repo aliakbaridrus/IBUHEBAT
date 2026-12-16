@@ -1,4 +1,6 @@
-// Model domain lengkap KIA Digital IBUHEBAT (M5, M6, & Arsitektur To-Be M7):
+import 'auth_model.dart';
+
+// Model domain lengkap KIA Digital IBUHEBAT (M5, M6, & Arsitektur To-Be M7–M8):
 // - Multi-Child Profile (Peer Review #1)
 // - Layanan, Slot Kuota & Booking dengan Idempotency Key & Offline QR (M6 & M7)
 // - State Matrix Proses Booking (Idle, Loading, Success, Error, Offline, Conflict)
@@ -59,6 +61,7 @@ class ChildProfile {
   final String ageLabel;
   final String phaseLabel;
   final String nextVaccine;
+  final BabyGenderOption gender;
 
   const ChildProfile({
     required this.id,
@@ -66,6 +69,7 @@ class ChildProfile {
     required this.ageLabel,
     required this.phaseLabel,
     required this.nextVaccine,
+    required this.gender,
   });
 }
 
@@ -230,26 +234,38 @@ class KiaNotificationItem {
   }
 }
 
+enum EducationIconKind {
+  nutrition,
+  birthBag,
+  mpasi,
+}
+
 /// Model Artikel Pustaka Edukasi Kesehatan Terverifikasi (S05 — Offline Cache).
 class EducationArticle {
   final String id;
   final String title;
   final String subtitle;
   final String emoji;
+  final EducationIconKind iconKind;
   final String categoryTag;
+  final String filterGroup;
   final String verifiedBy;
   final String readDuration;
   final List<String> bulletPoints;
+  final List<String> interactiveChecklist;
 
   const EducationArticle({
     required this.id,
     required this.title,
     required this.subtitle,
     required this.emoji,
+    required this.iconKind,
     required this.categoryTag,
+    required this.filterGroup,
     required this.verifiedBy,
     required this.readDuration,
     required this.bulletPoints,
+    this.interactiveChecklist = const [],
   });
 }
 
@@ -277,6 +293,7 @@ class KiaDummyData {
       ageLabel: '9 Bulan',
       phaseLabel: 'Fase Aktif Merangkak',
       nextVaccine: 'Imunisasi Campak (MR-1)',
+      gender: BabyGenderOption.lakiLaki,
     ),
     ChildProfile(
       id: 'child-2',
@@ -284,6 +301,7 @@ class KiaDummyData {
       ageLabel: '3 Tahun',
       phaseLabel: 'Fase Aktif Bicara & Motorik',
       nextVaccine: 'Vitamin A & Cek Tumbuh Kembang',
+      gender: BabyGenderOption.perempuan,
     ),
   ];
 
@@ -376,7 +394,9 @@ class KiaDummyData {
       title: 'Nutrisi Trimester 3',
       subtitle: 'Persiapan menjelang HPL.',
       emoji: '🥗',
+      iconKind: EducationIconKind.nutrition,
       categoryTag: 'Kehamilan • Trimester 3',
+      filterGroup: 'Kehamilan',
       verifiedBy: 'Terverifikasi Bidan & Kemenkes RI',
       readDuration: '3 menit baca • Tersimpan Offline',
       bulletPoints: [
@@ -387,27 +407,13 @@ class KiaDummyData {
       ],
     ),
     EducationArticle(
-      id: 'edu-2',
-      title: 'Resep MPASI Pertama si Kecil',
-      subtitle:
-          'Menu anti-GTM (Gerakan Tutup Mulut) yang gampang dibikin.',
-      emoji: '🥣',
-      categoryTag: 'Tumbuh Kembang • 6–12 Bulan',
-      verifiedBy: 'Terverifikasi IDAI & Buku KIA Digital',
-      readDuration: '4 menit baca • Tersimpan Offline',
-      bulletPoints: [
-        'Terapkan aturan feeding rules: jadwal makan teratur 3x makanan utama + 2x camilan tanpa distraksi gawai.',
-        'Variasikan tekstur bertahap untuk usia 9 bulan (bubur cincang halus / finger food lembut) sesuai fase aktif merangkak.',
-        'Tambahkan lemak tambahan (minyak zaitun, mentega tawar, atau santan segar) dan protein hewani di setiap porsi.',
-        'Contoh menu anti-GTM cepat: Tim Nasi Hati Ayam + Brokoli Cincang + Kaldu Ceker Homemade.',
-      ],
-    ),
-    EducationArticle(
       id: 'edu-3',
       title: 'Checklist Tas Bersalin',
       subtitle: 'Barang penting yang wajib dibawa saat HPL makin dekat.',
       emoji: '🧳',
+      iconKind: EducationIconKind.birthBag,
       categoryTag: 'Persiapan P4K & HPL',
+      filterGroup: 'Persiapan P4K',
       verifiedBy: 'Terverifikasi Bidan Desa & RS. PUP',
       readDuration: '3 menit baca • Tersimpan Offline',
       bulletPoints: [
@@ -415,6 +421,32 @@ class KiaDummyData {
         'Perlengkapan Ibu: 3 pasang baju berkancing depan (ramah menyusui), kain jarik/sarung, pembalut nifas, & perlengkapan mandi.',
         'Perlengkapan Bayi: 4 setel baju bayi baru lahir, popok, bedong lembut, topi, sarung tangan, & selimut hangat.',
         'Siapkan kontak darurat P4K, kendaraan siaga, dan calon pendonor sesuai golongan darah Ibu (A+).',
+      ],
+      interactiveChecklist: [
+        'KTP / NIK & Kartu BPJS (atau Mode Pin View)',
+        'Buku KIA Digital / Kode Booking Aktif',
+        '3 pasang baju berkancing depan & kain jarik',
+        'Pembalut nifas & perlengkapan mandi Ibu',
+        '4 setel baju bayi baru lahir, popok & bedong',
+        'Kontak darurat P4K & kendaraan siaga',
+      ],
+    ),
+    EducationArticle(
+      id: 'edu-2',
+      title: 'Resep MPASI Pertama si Kecil',
+      subtitle:
+          'Menu anti-GTM (Gerakan Tutup Mulut) yang gampang dibikin.',
+      emoji: '🥣',
+      iconKind: EducationIconKind.mpasi,
+      categoryTag: 'Tumbuh Kembang • 6–12 Bulan',
+      filterGroup: 'MPASI & Anak',
+      verifiedBy: 'Terverifikasi IDAI & Buku KIA Digital',
+      readDuration: '4 menit baca • Tersimpan Offline',
+      bulletPoints: [
+        'Terapkan aturan feeding rules: jadwal makan teratur 3x makanan utama + 2x camilan tanpa distraksi gawai.',
+        'Variasikan tekstur bertahap untuk usia 9 bulan (bubur cincang halus / finger food lembut) sesuai fase aktif merangkak.',
+        'Tambahkan lemak tambahan (minyak zaitun, mentega tawar, atau santan segar) dan protein hewani di setiap porsi.',
+        'Contoh menu anti-GTM cepat: Tim Nasi Hati Ayam + Brokoli Cincang + Kaldu Ceker Homemade.',
       ],
     ),
   ];
