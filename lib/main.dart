@@ -3,14 +3,17 @@ import 'models/auth_model.dart';
 import 'screens/login_screen.dart';
 import 'screens/main_shell_screen.dart';
 import 'screens/register_screen.dart';
+import 'screens/splash_screen.dart';
 import 'theme/kia_theme.dart';
 
 void main() {
-  runApp(const IbuHebatApp());
+  runApp(const IbuHebatApp(enableSplash: true));
 }
 
 class IbuHebatApp extends StatelessWidget {
-  const IbuHebatApp({super.key});
+  final bool enableSplash;
+
+  const IbuHebatApp({super.key, this.enableSplash = false});
 
   @override
   Widget build(BuildContext context) {
@@ -18,14 +21,16 @@ class IbuHebatApp extends StatelessWidget {
       title: 'IBUHEBAT — KIA Digital',
       debugShowCheckedModeBanner: false,
       theme: KiaTheme.lightTheme,
-      home: const AuthFlowShell(),
+      home: AuthFlowShell(enableSplash: enableSplash),
     );
   }
 }
 
-/// Pengelola sesi Autentikasi S01 (Login) <-> S01b (Buat Akun) -> MainShellScreen (S02–S06).
+/// Pengelola sesi Splash -> Autentikasi S01 (Login) <-> S01b (Buat Akun) -> MainShellScreen (S02–S06).
 class AuthFlowShell extends StatefulWidget {
-  const AuthFlowShell({super.key});
+  final bool enableSplash;
+
+  const AuthFlowShell({super.key, this.enableSplash = false});
 
   @override
   State<AuthFlowShell> createState() => _AuthFlowShellState();
@@ -36,6 +41,7 @@ class _AuthFlowShellState extends State<AuthFlowShell> {
     KiaUserProfile.dummyZahra,
   ];
 
+  late bool _showSplash;
   KiaUserProfile? _activeUser;
   bool _showRegisterScreen = false;
   bool _isOfflineMode = false;
@@ -43,6 +49,12 @@ class _AuthFlowShellState extends State<AuthFlowShell> {
   String _draftRegisterName = '';
   String _draftRegisterNik = '';
   BabyGenderOption? _draftRegisterGender = BabyGenderOption.belumTahu;
+
+  @override
+  void initState() {
+    super.initState();
+    _showSplash = widget.enableSplash;
+  }
 
   void _handleLoginSuccess(KiaUserProfile user) {
     setState(() {
@@ -71,6 +83,16 @@ class _AuthFlowShellState extends State<AuthFlowShell> {
 
   @override
   Widget build(BuildContext context) {
+    if (_showSplash) {
+      return SplashScreen(
+        onFinished: () {
+          if (mounted) {
+            setState(() => _showSplash = false);
+          }
+        },
+      );
+    }
+
     if (_activeUser != null) {
       return MainShellScreen(
         user: _activeUser!,
