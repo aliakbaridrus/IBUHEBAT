@@ -4,6 +4,7 @@ import '../services/kia_state_controller.dart';
 import '../theme/kia_theme.dart';
 import '../widgets/appointment_detail_sheet.dart';
 import '../widgets/booking_form_sheet.dart';
+import '../widgets/reschedule_dialog.dart';
 import '../widgets/schedule_appointment_card.dart';
 
 /// Layar S03: Jadwal Mendatang & Booking Klinik
@@ -58,6 +59,31 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     );
   }
 
+  Future<void> _openReschedule(KiaAppointment apt) async {
+    final chosenSlot = await showDialog<ClinicSlot>(
+      context: context,
+      builder: (_) => RescheduleDialog(
+        appointment: apt,
+        availableSlots: widget.controller.slots,
+      ),
+    );
+    if (!mounted || chosenSlot == null) return;
+    final updated = widget.controller.rescheduleAppointment(
+      appointmentId: apt.id,
+      newSlot: chosenSlot,
+    );
+    if (updated != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: KiaTheme.actionHighContrastTeal,
+          content: Text(
+            'Jadwal ${updated.bookingCode} dipindahkan ke ${chosenSlot.facilityName} (${chosenSlot.dateLabel} • ${chosenSlot.timeLabel}).',
+          ),
+        ),
+      );
+    }
+  }
+
   void _openDetail(KiaAppointment apt) {
     showModalBottomSheet<void>(
       context: context,
@@ -67,6 +93,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
         appointment: apt,
         patientNik: widget.controller.user.nik,
         bpjsNumber: widget.controller.user.bpjsNumber,
+        onRescheduleAppointment: () => _openReschedule(apt),
         onCancelAppointment: () {
           widget.controller.cancelAppointment(apt.id);
           ScaffoldMessenger.of(context).showSnackBar(

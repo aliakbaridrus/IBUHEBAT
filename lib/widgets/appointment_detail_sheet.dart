@@ -12,6 +12,7 @@ class AppointmentDetailSheet extends StatefulWidget {
   final String patientNik;
   final String bpjsNumber;
   final VoidCallback onCancelAppointment;
+  final VoidCallback? onRescheduleAppointment;
 
   const AppointmentDetailSheet({
     super.key,
@@ -19,6 +20,7 @@ class AppointmentDetailSheet extends StatefulWidget {
     required this.patientNik,
     required this.bpjsNumber,
     required this.onCancelAppointment,
+    this.onRescheduleAppointment,
   });
 
   @override
@@ -156,7 +158,32 @@ class _AppointmentDetailSheetState extends State<AppointmentDetailSheet> {
               ),
             ],
             if (!isCancelled) ...[
-              const SizedBox(height: 14),
+              if (widget.onRescheduleAppointment != null) ...[
+                const SizedBox(height: 14),
+                SizedBox(
+                  height: 48,
+                  child: ElevatedButton.icon(
+                    key: const Key('reschedule_appointment_button'),
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      widget.onRescheduleAppointment!();
+                    },
+                    icon: const Icon(Icons.edit_calendar_rounded),
+                    label: const Text(
+                      'Ubah Jadwal (Reschedule)',
+                      style: TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: KiaTheme.actionHighContrastTeal,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 10),
               SizedBox(
                 height: 48,
                 child: OutlinedButton.icon(
