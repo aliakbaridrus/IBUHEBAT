@@ -27,12 +27,12 @@ class BookingSubmitOutcome {
 /// - Penanganan Conflict (slot penuh + rekomendasi 1-ketukan)
 /// - Notifikasi Proaktif H-1 & Kontrol Akses RBAC / App Lock
 class KiaStateController extends ChangeNotifier {
-  KiaUserProfile _user;
+  KiaUserProfile _userProfile;
 
   KiaStateController({
     required KiaUserProfile user,
     bool initialOfflineMode = false,
-  }) : _user = user,
+  }) : _userProfile = user,
        _isOfflineMode = initialOfflineMode {
     _appointments = List<KiaAppointment>.from(KiaDummyData.initialAppointments);
     _slots = List<ClinicSlot>.from(KiaDummyData.availableSlots);
@@ -82,7 +82,7 @@ class KiaStateController extends ChangeNotifier {
   int _softHoldRemainingSeconds = 0;
   String? _softHeldSlotId;
 
-  KiaUserProfile get user => _user;
+  KiaUserProfile get user => _userProfile;
   List<KiaAppointment> get appointments => List.unmodifiable(_appointments);
   List<ClinicSlot> get slots => List.unmodifiable(_slots);
   List<KiaNotificationItem> get notifications =>
@@ -181,7 +181,7 @@ class KiaStateController extends ChangeNotifier {
     required String pregnancyWeeks,
     required String hplDate,
   }) {
-    _user = _user.copyWith(
+    _userProfile = _userProfile.copyWith(
       fullName: fullName.trim(),
       bloodType: bloodType.trim(),
       bpjsNumber: bpjsNumber.trim(),
