@@ -3,6 +3,8 @@ import '../models/auth_model.dart';
 import '../models/kia_models.dart';
 import '../services/kia_state_controller.dart';
 import '../theme/kia_theme.dart';
+import '../widgets/add_child_dialog.dart';
+import '../widgets/health_history_sheet.dart';
 
 /// Layar S02: Beranda Dual-Mode ('ibu hebat (hamil)' & 'ibu hebat (anak)')
 /// Sesuai desain Figma (Android Compact - 6, 7, 8, & 9) + Penyempurnaan M6–M8:
@@ -33,7 +35,42 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _isPregnancyTab = true;
   double _ambulanceSlideValue = 0.0;
 
+  Future<void> _openAddChildDialog() async {
+    final result = await showDialog<NewChildFormResult>(
+      context: context,
+      builder: (_) => const AddChildDialog(),
+    );
+    if (!mounted || result == null) return;
+    widget.controller.addChildProfile(
+      name: result.name,
+      ageLabel: result.ageLabel,
+      phaseLabel: result.phaseLabel,
+      nextVaccine: result.nextVaccine,
+      gender: result.gender,
+    );
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        backgroundColor: KiaTheme.actionHighContrastTeal,
+        content: Text('Profil ${result.name} berhasil ditambahkan.'),
+      ),
+    );
+  }
+
+  void _openHealthHistory({KiaServiceCategory? category}) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => HealthHistorySheet(
+        controller: widget.controller,
+        initialCategory: category,
+      ),
+    );
+  }
+
   void _showEmergencyConfirmationDialog() {
+    final p4k = widget.controller.p4kSticker;
+    final bloodType = widget.controller.user.bloodType;
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -58,10 +95,12 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ],
         ),
-        content: const Text(
-          'Hubungkan segera ke layanan Ambulan Siaga P4K & IGD RS. PUP terdekat?\n\n'
-          'Lokasi faskes rujukan & golongan darah Ibu (A+) akan disiapkan untuk petugas darurat.',
-          style: TextStyle(fontSize: 13.5, height: 1.4),
+        content: Text(
+          'Hubungkan segera ke layanan ${p4k.transportProvider} & IGD ${p4k.plannedFacility}?\n\n'
+          'Golongan Darah Ibu: $bloodType\n'
+          'Calon Pendonor P4K: ${p4k.bloodDonorName}\n'
+          'Kontak Keluarga: ${p4k.emergencyFamilyContact} (${p4k.emergencyFamilyPhone})',
+          style: const TextStyle(fontSize: 13.5, height: 1.4),
         ),
         actions: [
           TextButton(
@@ -288,10 +327,15 @@ class _HomeScreenState extends State<HomeScreen> {
       children: [
         Expanded(
           child: _QuickShortcutTile(
-            icon: Icons.calendar_month_rounded,
-            label: 'Booking Klinik',
+            key: const Key('shortcut_riwayat_kia'),
+            icon: Icons.monitor_heart_rounded,
+            label: 'Riwayat KIA',
             bgColor: KiaTheme.inputFillPink,
-            onTap: widget.onOpenSchedule,
+            onTap: () => _openHealthHistory(
+              category: _isPregnancyTab
+                  ? KiaServiceCategory.kehamilan
+                  : KiaServiceCategory.imunisasiAnak,
+            ),
           ),
         ),
         const SizedBox(width: 10),
@@ -501,25 +545,51 @@ class _HomeScreenState extends State<HomeScreen> {
         Wrap(
           spacing: 8,
           runSpacing: 6,
-          children: List.generate(ctrl.children.length, (idx) {
-            final child = ctrl.children[idx];
-            final isSelected = idx == ctrl.selectedChildIndex;
-            return ChoiceChip(
-              key: Key('child_chip_$idx'),
-              label: Text(
-                '${child.name} (${child.ageLabel})',
+          children: [
+            ...List.generate(ctrl.children.length, (idx) {
+              final child = ctrl.children[idx];
+              final isSelected = idx == ctrl.selectedChildIndex;
+              return ChoiceChip(
+                key: Key('child_chip_$idx'),
+                label: Text(
+                  '${child.name} (${child.ageLabel})',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: isSelected
+                        ? Colors.white
+                        : KiaTheme.textHighContrast,
+                  ),
+                ),
+                selected: isSelected,
+                selectedColor: KiaTheme.actionHighContrastTeal,
+                backgroundColor: Colors.white,
+                onSelected: (_) => ctrl.selectChild(idx),
+              );
+            }),
+            ActionChip(
+              key: const Key('add_child_chip_button'),
+              avatar: const Icon(
+                Icons.add_rounded,
+                size: 16,
+                color: KiaTheme.actionHighContrastTeal,
+              ),
+              label: const Text(
+                'Tambah Anak',
                 style: TextStyle(
                   fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: isSelected ? Colors.white : KiaTheme.textHighContrast,
+                  fontWeight: FontWeight.w800,
+                  color: KiaTheme.actionHighContrastTeal,
                 ),
               ),
-              selected: isSelected,
-              selectedColor: KiaTheme.actionHighContrastTeal,
-              backgroundColor: Colors.white,
-              onSelected: (_) => ctrl.selectChild(idx),
-            );
-          }),
+              backgroundColor: KiaTheme.softCreamBg,
+              side: const BorderSide(
+                color: KiaTheme.actionHighContrastTeal,
+                width: 1.1,
+              ),
+              onPressed: _openAddChildDialog,
+            ),
+          ],
         ),
         const SizedBox(height: 12),
         AnimatedContainer(
@@ -708,6 +778,7 @@ class _QuickShortcutTile extends StatelessWidget {
   final VoidCallback onTap;
 
   const _QuickShortcutTile({
+    super.key,
     required this.icon,
     required this.label,
     required this.bgColor,
