@@ -3,6 +3,9 @@ import '../models/kia_models.dart';
 import '../services/kia_state_controller.dart';
 import '../theme/kia_theme.dart';
 import '../widgets/bpjs_pin_view_dialog.dart';
+import '../widgets/edit_profile_dialog.dart';
+import '../widgets/p4k_sticker_sheet.dart';
+import '../widgets/pin_lock_dialog.dart';
 
 /// Layar S06: Profil Ibu Hebat, Kartu BPJS Digital & Kontrol Keamanan
 /// Sesuai Frame `Profile` pada Figma + Arsitektur Keamanan M7–M8:
@@ -43,7 +46,13 @@ class ProfileScreen extends StatelessWidget {
     };
   }
 
-  void _openPinView(BuildContext context) {
+  Future<void> _openPinView(BuildContext context) async {
+    if (controller.isAppLockEnabled && controller.isPinLocked) {
+      final unlocked = await _promptPinUnlock(context);
+      if (!unlocked || !context.mounted) return;
+    }
+
+    if (!context.mounted) return;
     showDialog<void>(
       context: context,
       builder: (_) => BpjsPinViewDialog(
@@ -51,6 +60,48 @@ class ProfileScreen extends StatelessWidget {
         role: controller.rbacRole,
         lastSyncedAt: controller.lastSyncedAt,
       ),
+    );
+  }
+
+  Future<bool> _promptPinUnlock(BuildContext context) async {
+    final result = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => PinLockDialog(
+        onVerifyPin: controller.verifyPin,
+        hintPin: controller.appLockPin,
+      ),
+    );
+    return result ?? false;
+  }
+
+  Future<void> _openEditProfile(BuildContext context) async {
+    final result = await showDialog<EditProfileResult>(
+      context: context,
+      builder: (_) => EditProfileDialog(currentProfile: controller.user),
+    );
+    if (result == null || !context.mounted) return;
+    controller.updateUserProfile(
+      fullName: result.fullName,
+      bloodType: result.bloodType,
+      bpjsNumber: result.bpjsNumber,
+      pregnancyWeeks: result.pregnancyWeeks,
+      hplDate: result.hplDate,
+    );
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        backgroundColor: KiaTheme.actionHighContrastTeal,
+        content: Text('Profil Ibu Hebat berhasil diperbarui.'),
+      ),
+    );
+  }
+
+  void _openP4kSticker(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => P4kStickerSheet(controller: controller),
     );
   }
 
@@ -181,6 +232,55 @@ class ProfileScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 14),
+          // Aksi Cepat Profil: Edit Profil & Stiker P4K Digital
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  key: const Key('open_edit_profile_button'),
+                  onPressed: () => _openEditProfile(context),
+                  icon: const Icon(Icons.edit_rounded, size: 18),
+                  label: const Text(
+                    'Edit Profil',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: KiaTheme.actionHighContrastTeal,
+                    backgroundColor: Colors.white,
+                    side: const BorderSide(
+                      color: KiaTheme.actionHighContrastTeal,
+                    ),
+                    minimumSize: const Size(0, 48),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: ElevatedButton.icon(
+                  key: const Key('open_p4k_sticker_button'),
+                  onPressed: () => _openP4kSticker(context),
+                  icon: const Icon(Icons.assignment_ind_rounded, size: 18),
+                  label: const Text(
+                    'Stiker P4K',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: KiaTheme.pregnancyCardPink,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    minimumSize: const Size(0, 48),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
           // Tombol Mode Pin View Loket (Kartu BPJS Digital + Offline QR)
           SizedBox(
             width: double.infinity,
@@ -188,10 +288,19 @@ class ProfileScreen extends StatelessWidget {
             child: ElevatedButton.icon(
               key: const Key('open_pin_view_button'),
               onPressed: () => _openPinView(context),
-              icon: const Icon(Icons.qr_code_scanner_rounded),
-              label: const Text(
-                'Buka Kartu BPJS & Mode Pin View Loket',
-                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
+              icon: Icon(
+                controller.isPinLocked
+                    ? Icons.lock_rounded
+                    : Icons.qr_code_scanner_rounded,
+              ),
+              label: Text(
+                controller.isPinLocked
+                    ? 'Buka Mode Pin View (Terkunci PIN)'
+                    : 'Buka Kartu BPJS & Mode Pin View Loket',
+                style: const TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: KiaTheme.actionHighContrastTeal,
@@ -259,6 +368,64 @@ class ProfileScreen extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (controller.isAppLockEnabled) ...[
+                  const SizedBox(height: 4),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      key: const Key('toggle_pin_lock_button'),
+                      onPressed: () async {
+                        if (controller.isPinLocked) {
+                          final unlocked = await _promptPinUnlock(context);
+                          if (unlocked && context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                backgroundColor: KiaTheme.actionHighContrastTeal,
+                                content: Text(
+                                  'Kunci PIN 6-digit berhasil dibuka.',
+                                ),
+                              ),
+                            );
+                          }
+                        } else {
+                          controller.lockWithPin();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              backgroundColor: KiaTheme.textHighContrast,
+                              content: Text(
+                                'Data sensitif dikunci dengan PIN 6-digit.',
+                              ),
+                            ),
+                          );
+                        }
+                      },
+                      icon: Icon(
+                        controller.isPinLocked
+                            ? Icons.lock_open_rounded
+                            : Icons.lock_outline_rounded,
+                        size: 17,
+                      ),
+                      label: Text(
+                        controller.isPinLocked
+                            ? 'Buka Kunci PIN 6-Digit Sekarang'
+                            : 'Kunci Data Sensitif dengan PIN 6-Digit',
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: KiaTheme.actionHighContrastTeal,
+                        side: const BorderSide(
+                          color: KiaTheme.actionHighContrastTeal,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
                 const Divider(height: 16),
                 const Text(
                   'Simulasi Tampilan Peran (RBAC 3 Aktor):',

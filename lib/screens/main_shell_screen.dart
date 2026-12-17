@@ -86,7 +86,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
             child: Column(
               children: [
                 KiaTopHeader(
-                  user: widget.user,
+                  user: _controller.user,
                   unreadCount: _controller.unreadNotificationCount,
                   isOfflineMode: _controller.isOfflineMode,
                   onNotificationTap: _openNotificationPopup,
