@@ -34,7 +34,9 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     );
 
     if (!mounted || outcome == null) return;
-    ScaffoldMessenger.of(context).showSnackBar(
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
       SnackBar(
         backgroundColor: outcome.state == BookingFlowState.offline
             ? KiaTheme.offlineAmberText
@@ -73,7 +75,9 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       newSlot: chosenSlot,
     );
     if (updated != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      final messenger = ScaffoldMessenger.of(context);
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
         SnackBar(
           backgroundColor: KiaTheme.actionHighContrastTeal,
           content: Text(
