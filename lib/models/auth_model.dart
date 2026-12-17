@@ -49,6 +49,38 @@ class KiaUserProfile {
     this.babyGender = BabyGenderOption.belumTahu,
   });
 
+  KiaUserProfile copyWith({
+    String? fullName,
+    String? roleLabel,
+    String? nik,
+    String? phoneNumber,
+    String? password,
+    String? bloodType,
+    String? bpjsNumber,
+    String? pregnancyWeeks,
+    String? hplDate,
+    String? fetalCondition,
+    String? childAgeMonths,
+    String? childPhase,
+    BabyGenderOption? babyGender,
+  }) {
+    return KiaUserProfile(
+      fullName: fullName ?? this.fullName,
+      roleLabel: roleLabel ?? this.roleLabel,
+      nik: nik ?? this.nik,
+      phoneNumber: phoneNumber ?? this.phoneNumber,
+      password: password ?? this.password,
+      bloodType: bloodType ?? this.bloodType,
+      bpjsNumber: bpjsNumber ?? this.bpjsNumber,
+      pregnancyWeeks: pregnancyWeeks ?? this.pregnancyWeeks,
+      hplDate: hplDate ?? this.hplDate,
+      fetalCondition: fetalCondition ?? this.fetalCondition,
+      childAgeMonths: childAgeMonths ?? this.childAgeMonths,
+      childPhase: childPhase ?? this.childPhase,
+      babyGender: babyGender ?? this.babyGender,
+    );
+  }
+
   /// Data dummy resmi sesuai dokumen M5 & M6:
   /// Persona simulasi: Ibu Zahra Aulia Putri
   /// NIK: 3275015408990001 (16 digit)

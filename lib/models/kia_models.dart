@@ -146,6 +146,8 @@ class KiaAppointment {
 
   KiaAppointment copyWith({
     String? bookingCode,
+    String? serviceTitle,
+    String? facilityName,
     String? dateLabel,
     String? timeLabel,
     BookingStatus? status,
@@ -155,9 +157,9 @@ class KiaAppointment {
       id: id,
       bookingCode: bookingCode ?? this.bookingCode,
       idempotencyKey: idempotencyKey,
-      serviceTitle: serviceTitle,
+      serviceTitle: serviceTitle ?? this.serviceTitle,
       category: category,
-      facilityName: facilityName,
+      facilityName: facilityName ?? this.facilityName,
       dateLabel: dateLabel ?? this.dateLabel,
       timeLabel: timeLabel ?? this.timeLabel,
       status: status ?? this.status,
@@ -279,6 +281,69 @@ class BookingFormDraft {
     this.selectedSlotId,
     this.readiness = PatientReadinessOption.sehatSiap,
     this.complaintNotes = '',
+  });
+}
+
+/// Data Stiker P4K Digital (Program Perencanaan Persalinan & Pencegahan Komplikasi).
+class P4kStickerData {
+  final String birthHelperName;
+  final String plannedFacility;
+  final String bloodDonorName;
+  final String bloodDonorPhone;
+  final String transportProvider;
+  final String emergencyFamilyContact;
+  final String emergencyFamilyPhone;
+
+  const P4kStickerData({
+    required this.birthHelperName,
+    required this.plannedFacility,
+    required this.bloodDonorName,
+    required this.bloodDonorPhone,
+    required this.transportProvider,
+    required this.emergencyFamilyContact,
+    required this.emergencyFamilyPhone,
+  });
+
+  P4kStickerData copyWith({
+    String? birthHelperName,
+    String? plannedFacility,
+    String? bloodDonorName,
+    String? bloodDonorPhone,
+    String? transportProvider,
+    String? emergencyFamilyContact,
+    String? emergencyFamilyPhone,
+  }) {
+    return P4kStickerData(
+      birthHelperName: birthHelperName ?? this.birthHelperName,
+      plannedFacility: plannedFacility ?? this.plannedFacility,
+      bloodDonorName: bloodDonorName ?? this.bloodDonorName,
+      bloodDonorPhone: bloodDonorPhone ?? this.bloodDonorPhone,
+      transportProvider: transportProvider ?? this.transportProvider,
+      emergencyFamilyContact:
+          emergencyFamilyContact ?? this.emergencyFamilyContact,
+      emergencyFamilyPhone: emergencyFamilyPhone ?? this.emergencyFamilyPhone,
+    );
+  }
+}
+
+/// Catatan Riwayat Pemeriksaan KIA (ANC Ibu Hamil) & KMS/Imunisasi Balita.
+class KiaHealthRecord {
+  final String id;
+  final String dateLabel;
+  final KiaServiceCategory category;
+  final String title;
+  final String facilityName;
+  final String measurementSummary;
+  final String clinicalNote;
+
+  const KiaHealthRecord({
+    required this.id,
+    required this.dateLabel,
+    required this.category,
+    required this.title,
+    required this.facilityName,
+    required this.measurementSummary,
+    required this.clinicalNote,
   });
 }
 
@@ -448,6 +513,46 @@ class KiaDummyData {
         'Tambahkan lemak tambahan (minyak zaitun, mentega tawar, atau santan segar) dan protein hewani di setiap porsi.',
         'Contoh menu anti-GTM cepat: Tim Nasi Hati Ayam + Brokoli Cincang + Kaldu Ceker Homemade.',
       ],
+    ),
+  ];
+
+  static const P4kStickerData initialP4kSticker = P4kStickerData(
+    birthHelperName: 'Bidan Siti Rahmawati, S.Tr.Keb',
+    plannedFacility: 'RS. PUP / Puskesmas PUP',
+    bloodDonorName: 'Bapak Reza Pratama (Suami • A+)',
+    bloodDonorPhone: '0812-8899-4411',
+    transportProvider: 'Ambulan Siaga Desa PUP (Pak Hendra)',
+    emergencyFamilyContact: 'Ibu Ningsih (Orang Tua)',
+    emergencyFamilyPhone: '0813-7766-2200',
+  );
+
+  static const List<KiaHealthRecord> initialHealthRecords = [
+    KiaHealthRecord(
+      id: 'rec-anc-1',
+      dateLabel: '01 Okt 2026',
+      category: KiaServiceCategory.kehamilan,
+      title: 'Pemeriksaan ANC Trimester 3 (K5)',
+      facilityName: 'RS. PUP',
+      measurementSummary: 'TD 118/76 mmHg • BB 62 kg • DJJ 144 bpm',
+      clinicalNote: 'Posisi janin baik, lanjutkan TTD 1x/hari & kontrol 2 minggu lagi.',
+    ),
+    KiaHealthRecord(
+      id: 'rec-kms-1',
+      dateLabel: '18 Sep 2026',
+      category: KiaServiceCategory.imunisasiAnak,
+      title: 'Posyandu & KMS Balita (Aisyah)',
+      facilityName: 'Puskesmas PUP',
+      measurementSummary: 'BB 8,4 kg • PB 71 cm • Status Gizi Baik (Hijau)',
+      clinicalNote: 'Motorik merangkak aktif, dijadwalkan Imunisasi Campak (MR-1) bulan depan.',
+    ),
+    KiaHealthRecord(
+      id: 'rec-anc-2',
+      dateLabel: '10 Sep 2026',
+      category: KiaServiceCategory.kehamilan,
+      title: 'Pemeriksaan ANC & USG Rutin (K4)',
+      facilityName: 'Bidan Desa',
+      measurementSummary: 'TD 115/75 mmHg • BB 60,8 kg • TFU 28 cm',
+      clinicalNote: 'Cairan ketuban cukup, edukasi tanda bahaya kehamilan & persiapan P4K.',
     ),
   ];
 }
