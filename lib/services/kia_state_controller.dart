@@ -27,12 +27,13 @@ class BookingSubmitOutcome {
 /// - Penanganan Conflict (slot penuh + rekomendasi 1-ketukan)
 /// - Notifikasi Proaktif H-1 & Kontrol Akses RBAC / App Lock
 class KiaStateController extends ChangeNotifier {
-  final KiaUserProfile user;
+  KiaUserProfile _user;
 
   KiaStateController({
-    required this.user,
+    required KiaUserProfile user,
     bool initialOfflineMode = false,
-  }) : _isOfflineMode = initialOfflineMode {
+  }) : _user = user,
+       _isOfflineMode = initialOfflineMode {
     _appointments = List<KiaAppointment>.from(KiaDummyData.initialAppointments);
     _slots = List<ClinicSlot>.from(KiaDummyData.availableSlots);
     _notifications = List<KiaNotificationItem>.from(
@@ -40,6 +41,10 @@ class KiaStateController extends ChangeNotifier {
     );
     _children = List<ChildProfile>.from(KiaDummyData.initialChildren);
     _articles = List<EducationArticle>.from(KiaDummyData.verifiedArticles);
+    _p4kSticker = KiaDummyData.initialP4kSticker;
+    _healthRecords = List<KiaHealthRecord>.from(
+      KiaDummyData.initialHealthRecords,
+    );
   }
 
   late List<KiaAppointment> _appointments;
@@ -47,6 +52,8 @@ class KiaStateController extends ChangeNotifier {
   late List<KiaNotificationItem> _notifications;
   late List<ChildProfile> _children;
   late List<EducationArticle> _articles;
+  late P4kStickerData _p4kSticker;
+  late List<KiaHealthRecord> _healthRecords;
 
   final Set<String> _processedIdempotencyKeys = {};
   final Set<String> _bookmarkedArticleIds = {'edu-1'};
@@ -57,10 +64,14 @@ class KiaStateController extends ChangeNotifier {
 
   bool _isOfflineMode;
   bool _isAppLockEnabled = true;
+  bool _isPinLocked = false;
+  String _appLockPin = '123456';
   bool _simulateConflictNextSubmit = false;
   bool _isSubmittingBooking = false;
   int _selectedChildIndex = 0;
   int _bookingCounter = 95;
+  int _childCounter = 3;
+  int _recordCounter = 4;
   String _lastSyncedAt = '08.45 WIB';
   RbacViewerRole _rbacRole = RbacViewerRole.pasien;
   BookingFormDraft _bookingDraft = const BookingFormDraft();
@@ -71,15 +82,20 @@ class KiaStateController extends ChangeNotifier {
   int _softHoldRemainingSeconds = 0;
   String? _softHeldSlotId;
 
+  KiaUserProfile get user => _user;
   List<KiaAppointment> get appointments => List.unmodifiable(_appointments);
   List<ClinicSlot> get slots => List.unmodifiable(_slots);
   List<KiaNotificationItem> get notifications =>
       List.unmodifiable(_notifications);
   List<ChildProfile> get children => List.unmodifiable(_children);
   List<EducationArticle> get articles => List.unmodifiable(_articles);
+  P4kStickerData get p4kSticker => _p4kSticker;
+  List<KiaHealthRecord> get healthRecords => List.unmodifiable(_healthRecords);
 
   bool get isOfflineMode => _isOfflineMode;
   bool get isAppLockEnabled => _isAppLockEnabled;
+  bool get isPinLocked => _isPinLocked;
+  String get appLockPin => _appLockPin;
   bool get simulateConflictNextSubmit => _simulateConflictNextSubmit;
   bool get isSubmittingBooking => _isSubmittingBooking;
   int get selectedChildIndex => _selectedChildIndex;
@@ -128,7 +144,147 @@ class KiaStateController extends ChangeNotifier {
 
   void toggleAppLock(bool enabled) {
     _isAppLockEnabled = enabled;
+    if (!enabled) {
+      _isPinLocked = false;
+    }
     notifyListeners();
+  }
+
+  void lockWithPin() {
+    if (!_isAppLockEnabled) {
+      _isAppLockEnabled = true;
+    }
+    _isPinLocked = true;
+    notifyListeners();
+  }
+
+  bool verifyPin(String inputPin) {
+    if (inputPin == _appLockPin) {
+      _isPinLocked = false;
+      notifyListeners();
+      return true;
+    }
+    return false;
+  }
+
+  bool updateAppLockPin(String newPin) {
+    if (newPin.length != 6 || int.tryParse(newPin) == null) return false;
+    _appLockPin = newPin;
+    notifyListeners();
+    return true;
+  }
+
+  void updateUserProfile({
+    required String fullName,
+    required String bloodType,
+    required String bpjsNumber,
+    required String pregnancyWeeks,
+    required String hplDate,
+  }) {
+    _user = _user.copyWith(
+      fullName: fullName.trim(),
+      bloodType: bloodType.trim(),
+      bpjsNumber: bpjsNumber.trim(),
+      pregnancyWeeks: pregnancyWeeks.trim(),
+      hplDate: hplDate.trim(),
+    );
+    notifyListeners();
+  }
+
+  void updateP4kSticker(P4kStickerData updated) {
+    _p4kSticker = updated;
+    notifyListeners();
+  }
+
+  void addChildProfile({
+    required String name,
+    required String ageLabel,
+    required String phaseLabel,
+    required String nextVaccine,
+    required BabyGenderOption gender,
+  }) {
+    final newChild = ChildProfile(
+      id: 'child-$_childCounter',
+      name: name.trim(),
+      ageLabel: ageLabel.trim(),
+      phaseLabel: phaseLabel.trim(),
+      nextVaccine: nextVaccine.trim(),
+      gender: gender,
+    );
+    _childCounter++;
+    _children.add(newChild);
+    _selectedChildIndex = _children.length - 1;
+    _childThemeOverride = null;
+    notifyListeners();
+  }
+
+  void addHealthRecord({
+    required String dateLabel,
+    required KiaServiceCategory category,
+    required String title,
+    required String facilityName,
+    required String measurementSummary,
+    required String clinicalNote,
+  }) {
+    final record = KiaHealthRecord(
+      id: 'rec-$_recordCounter',
+      dateLabel: dateLabel.trim(),
+      category: category,
+      title: title.trim(),
+      facilityName: facilityName.trim(),
+      measurementSummary: measurementSummary.trim(),
+      clinicalNote: clinicalNote.trim(),
+    );
+    _recordCounter++;
+    _healthRecords.insert(0, record);
+    notifyListeners();
+  }
+
+  KiaAppointment? rescheduleAppointment({
+    required String appointmentId,
+    required ClinicSlot newSlot,
+  }) {
+    final nowLabel = _currentTimeLabel();
+    KiaAppointment? updatedItem;
+
+    _appointments = _appointments.map((apt) {
+      if (apt.id == appointmentId) {
+        updatedItem = apt.copyWith(
+          serviceTitle: newSlot.serviceTitle,
+          facilityName: newSlot.facilityName,
+          dateLabel: newSlot.dateLabel,
+          timeLabel: newSlot.timeLabel,
+          status: _isOfflineMode
+              ? BookingStatus.menungguKoneksi
+              : BookingStatus.terjadwalResmi,
+          lastSyncedAt: _isOfflineMode ? '$_lastSyncedAt (Cache)' : nowLabel,
+        );
+        return updatedItem!;
+      }
+      return apt;
+    }).toList();
+
+    if (updatedItem != null) {
+      _notifications.insert(
+        0,
+        KiaNotificationItem(
+          id: 'notif-reschedule-${DateTime.now().millisecondsSinceEpoch}',
+          title: 'Jadwal Diubah (${updatedItem!.bookingCode})',
+          message:
+              'Kunjungan ${newSlot.serviceTitle} dipindahkan ke ${newSlot.facilityName} pada ${newSlot.dateLabel} • ${newSlot.timeLabel}.',
+          scheduleLabel: 'H-1 • 09.00 WIB',
+          deliveryChannel: 'SCHEDULE_EXACT_ALARM + FCM Fallback',
+          isRead: false,
+        ),
+      );
+      if (!_isOfflineMode) {
+        _lastSyncedAt = nowLabel;
+        _decrementSlotQuota(newSlot.id);
+      }
+      notifyListeners();
+    }
+
+    return updatedItem;
   }
 
   void setRbacRole(RbacViewerRole role) {
